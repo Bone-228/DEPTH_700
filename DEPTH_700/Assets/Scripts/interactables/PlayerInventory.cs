@@ -78,6 +78,45 @@ public class PlayerInventory : NetworkBehaviour
         Debug.Log($"Picked up {pickup.ItemId}. Press 1–4 to store it in a free slot.");
     }
 
+    /// <summary>
+    /// Removes one matching item from an inventory slot. Call this only from
+    /// server-side gameplay logic, such as a repair object's ServerRpc.
+    /// Items currently held in the player's hands are not counted as stored items.
+    /// </summary>
+    public bool TryConsumeItemOnServer(string itemId)
+    {
+        if (!IsServer || string.IsNullOrWhiteSpace(itemId) || slots.Count != SlotCount)
+            return false;
+
+        for (int i = 0; i < slots.Count; i++)
+        {
+            if (slots[i].Length == 0 || slots[i].ToString() != itemId)
+                continue;
+
+            slots[i] = default;
+            Debug.Log($"Consumed {itemId} from inventory slot {i + 1}.");
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Despawns the currently held item if its ID matches. Call only from
+    /// server-side gameplay logic, such as a repair object's ServerRpc.
+    /// </summary>
+    public bool TryConsumeHeldItemOnServer(string itemId)
+    {
+        if (!IsServer || string.IsNullOrWhiteSpace(itemId) ||
+            !TryGetHeldPickup(out WorldPickup heldPickup) || heldPickup.ItemId != itemId)
+            return false;
+
+        heldObject.Value = default;
+        heldPickup.NetworkObject.Despawn(true);
+        Debug.Log($"Consumed held {itemId}.");
+        return true;
+    }
+
     [ServerRpc]
     private void SelectSlotServerRpc(int slotIndex)
     {

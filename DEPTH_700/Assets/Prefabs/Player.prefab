@@ -351,6 +351,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   itemPrefabs:
   - {fileID: 8456755251830028558, guid: 3e4d1d3155f06b741b9e5df2f0d03a2c, type: 3}
+  - {fileID: 4593249467706470233, guid: 58e0eecf1eb85644e81792353c5e7f6d, type: 3}
   dropPoint: {fileID: 5721028585171541870}
   holdPoint: {fileID: 7959666850336084242}
 --- !u!114 &6592491954481414555
