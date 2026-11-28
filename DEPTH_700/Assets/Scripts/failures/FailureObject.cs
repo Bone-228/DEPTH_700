@@ -2,13 +2,14 @@ using Unity.Netcode;
 using UnityEngine;
 
 /// <summary>
-/// Shared network state and interaction checks for repairable failures.
-/// Concrete failures decide how a repair request is sent and what it costs.
+/// Shared network state, player checks, and held-item requirement for failures.
+/// Concrete failures provide the network repair request entry point.
 /// </summary>
 public abstract class FailureObject : NetworkBehaviour, IInteractable
 {
     [SerializeField] private bool startBroken = true;
     [SerializeField, Min(0.1f)] private float repairDistance = 3f;
+    [SerializeField] private string requiredItemId = "Fuse";
 
     private readonly NetworkVariable<bool> isBroken = new(
         true,
@@ -76,6 +77,29 @@ public abstract class FailureObject : NetworkBehaviour, IInteractable
 
         isBroken.Value = false;
         Debug.Log($"{gameObject.name} repaired by client {senderClientId}.", this);
+    }
+
+    /// <summary>
+    /// Shared server repair flow. Leave Required Item Id empty for a failure
+    /// that does not consume an item.
+    /// </summary>
+    protected bool TryRepairOnServer(ulong senderClientId)
+    {
+        if (!TryGetRepairingPlayer(senderClientId, out NetworkObject playerObject))
+            return false;
+
+        if (!string.IsNullOrWhiteSpace(requiredItemId))
+        {
+            PlayerInventory inventory = playerObject.GetComponent<PlayerInventory>();
+            if (inventory == null || !inventory.TryConsumeHeldItemOnServer(requiredItemId))
+            {
+                Debug.Log($"{gameObject.name}: hold a {requiredItemId} to repair it.", this);
+                return false;
+            }
+        }
+
+        CompleteRepairOnServer(senderClientId);
+        return true;
     }
 
     protected abstract void SendRepairRequest();
