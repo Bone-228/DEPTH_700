@@ -19,11 +19,14 @@ public sealed class FailureManager : MonoBehaviour
     private float nextFailureTime;
     private bool isScheduling;
     private bool warnedNoAvailableFailures;
+    private GameLossManager gameLossManager;
 
     private void Start()
     {
         if (failures == null || failures.Length == 0)
             failures = FindObjectsByType<FailureObject>(FindObjectsSortMode.None);
+
+        gameLossManager = FindFirstObjectByType<GameLossManager>();
     }
 
     private void Update()
@@ -34,6 +37,9 @@ public sealed class FailureManager : MonoBehaviour
             isScheduling = false;
             return;
         }
+
+        if (gameLossManager != null && gameLossManager.IsGameOver)
+            return;
 
         if (!isScheduling)
         {

@@ -10,6 +10,7 @@ public abstract class FailureObject : NetworkBehaviour, IInteractable
     [SerializeField] private bool startBroken = true;
     [SerializeField, Min(0.1f)] private float repairDistance = 3f;
     [SerializeField] private string requiredItemId = "Fuse";
+    [SerializeField, Min(0f)] private float damagePerSecond = 0.5f;
 
     private readonly NetworkVariable<bool> isBroken = new(
         true,
@@ -19,6 +20,7 @@ public abstract class FailureObject : NetworkBehaviour, IInteractable
 
     public string InteractionName => gameObject.name;
     public bool IsBroken => isBroken.Value;
+    public float DamagePerSecond => damagePerSecond;
 
     public override void OnNetworkSpawn()
     {
