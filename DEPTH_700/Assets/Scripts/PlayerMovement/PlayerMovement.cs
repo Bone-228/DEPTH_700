@@ -32,32 +32,6 @@ public class PlayerMovement : NetworkBehaviour
     public override void OnNetworkSpawn()
     {
         base.OnNetworkSpawn();
-
-        if (!IsOwner)
-            return;
-
-        if (SpawnPointManager.Instance == null)
-        {
-            Debug.LogError("SpawnPointManager was not found!");
-            return;
-        }
-
-        Transform spawnPoint =
-            SpawnPointManager.Instance.GetSpawnPoint(OwnerClientId);
-
-        if (spawnPoint == null)
-            return;
-
-        transform.SetPositionAndRotation(
-            spawnPoint.position,
-            spawnPoint.rotation
-        );
-
-        Debug.Log(
-            $"Player {OwnerClientId} spawned at " +
-            $"{spawnPoint.name} | " +
-            $"Position: {spawnPoint.position}"
-        );
     }
 
     private void Update()

@@ -10,6 +10,7 @@ public class PlayerInteraction : NetworkBehaviour
     [SerializeField] private KeyCode dropKey = KeyCode.G;
 
     private PlayerInventory inventory;
+    private PipeBreachFailure weldingTarget;
 
     private void Awake()
     {
@@ -36,6 +37,8 @@ public class PlayerInteraction : NetworkBehaviour
     {
         if (!IsSpawned || !IsOwner)
             return;
+
+        UpdateWeldingTarget();
 
         if (Input.GetKeyDown(interactKey))
             TryInteract();
@@ -71,11 +74,35 @@ public class PlayerInteraction : NetworkBehaviour
             return;
 
         IInteractable interactable = hit.collider.GetComponentInParent<IInteractable>();
-        if (interactable == null)
+        if (interactable == null || interactable is PipeBreachFailure)
             return;
 
         Debug.Log($"Interacted with: {interactable.InteractionName}", hit.collider.gameObject);
         interactable.Interact(this);
+    }
+
+    private void UpdateWeldingTarget()
+    {
+        PipeBreachFailure target = null;
+        if (Input.GetKey(interactKey) && interactionCamera != null)
+        {
+            Ray ray = new Ray(interactionCamera.transform.position, interactionCamera.transform.forward);
+            if (Physics.Raycast(ray, out RaycastHit hit, interactionDistance, interactionLayers))
+                target = hit.collider.GetComponentInParent<PipeBreachFailure>();
+        }
+
+        if (target == weldingTarget)
+            return;
+
+        if (weldingTarget != null && weldingTarget.IsSpawned)
+            weldingTarget.RequestStopWelding();
+
+        weldingTarget = target;
+        if (weldingTarget != null)
+        {
+            Debug.Log($"Welding: {weldingTarget.name}", weldingTarget);
+            weldingTarget.Interact(this);
+        }
     }
 
     public void RequestPickup(WorldPickup pickup)

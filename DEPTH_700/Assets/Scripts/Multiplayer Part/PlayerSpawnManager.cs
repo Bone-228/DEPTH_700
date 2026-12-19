@@ -1,9 +1,12 @@
 ﻿using Unity.Netcode;
+using Unity.Netcode.Components;
 using UnityEngine;
 
 public class PlayerSpawnManager : MonoBehaviour
 {
     public Transform[] spawnPoints;
+    private readonly System.Collections.Generic.HashSet<ulong> spawnRequestsStarted =
+        new System.Collections.Generic.HashSet<ulong>();
 
     private void Start()
     {
@@ -14,6 +17,13 @@ public class PlayerSpawnManager : MonoBehaviour
         }
 
         NetworkManager.Singleton.OnClientConnectedCallback += OnClientConnected;
+
+        // Also handle clients that connected before this scene object subscribed.
+        if (NetworkManager.Singleton.IsListening)
+        {
+            foreach (ulong clientId in NetworkManager.Singleton.ConnectedClientsIds)
+                OnClientConnected(clientId);
+        }
     }
 
     private void OnDestroy()
@@ -26,6 +36,9 @@ public class PlayerSpawnManager : MonoBehaviour
 
     private void OnClientConnected(ulong clientId)
     {
+        if (!spawnRequestsStarted.Add(clientId))
+            return;
+
         Debug.Log($"Player connected! Client ID: {clientId}");
 
         StartCoroutine(SpawnPlayerWhenReady(clientId));
@@ -46,7 +59,7 @@ public class PlayerSpawnManager : MonoBehaviour
                 continue;
             }
 
-            if (client.PlayerObject != null)
+            if (client.PlayerObject != null && client.PlayerObject.IsSpawned)
                 break;
 
             yield return null;
@@ -73,10 +86,30 @@ public class PlayerSpawnManager : MonoBehaviour
         if (spawnPoint == null)
             yield break;
 
-        playerObject.transform.SetPositionAndRotation(
+        NetworkTransform networkTransform = playerObject.GetComponent<NetworkTransform>();
+        if (networkTransform == null)
+        {
+            Debug.LogError("PlayerSpawnManager: Player needs a NetworkTransform component.", playerObject);
+            yield break;
+        }
+
+        // Keep the physics body and network transform at the same spawn pose.
+        Rigidbody body = playerObject.GetComponent<Rigidbody>();
+        if (body != null)
+        {
+            body.position = spawnPoint.position;
+            body.rotation = spawnPoint.rotation;
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+        }
+
+        // Use NGO's teleport so its network state doesn't restore the origin position.
+        networkTransform.Teleport(
             spawnPoint.position,
-            spawnPoint.rotation
+            spawnPoint.rotation,
+            playerObject.transform.localScale
         );
+        Physics.SyncTransforms();
 
         Debug.Log(
             $"LOCAL Player {clientId} spawned at " +

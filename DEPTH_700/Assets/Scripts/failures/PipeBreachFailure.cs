@@ -4,28 +4,12 @@ using UnityEngine;
 /// <summary>Repairable pipe rupture; its broken state drives a FloodableSection.</summary>
 public sealed class PipeBreachFailure : FailureObject
 {
-    [SerializeField] private GameObject intactVisual;
-    [SerializeField] private GameObject brokenVisual;
-    [SerializeField] private GameObject leakEffect;
+    private const string WelderItemId = "Welder";
+    [SerializeField, Min(0.1f)] private float weldingDuration = 3f;
 
-    private bool visualStateInitialized;
-    private bool lastBrokenState;
-
-    private void Update()
-    {
-        if (!IsSpawned)
-            return;
-
-        bool broken = IsBroken;
-        if (visualStateInitialized && broken == lastBrokenState)
-            return;
-
-        visualStateInitialized = true;
-        lastBrokenState = broken;
-        SetActiveIfChanged(intactVisual, !broken);
-        SetActiveIfChanged(brokenVisual, broken);
-        SetActiveIfChanged(leakEffect, broken);
-    }
+    private bool welding;
+    private ulong weldingClientId;
+    private float weldingTime;
 
     protected override void SendRepairRequest()
     {
@@ -35,12 +19,64 @@ public sealed class PipeBreachFailure : FailureObject
     [ServerRpc(RequireOwnership = false)]
     private void RequestRepairServerRpc(ServerRpcParams rpcParams = default)
     {
-        TryRepairOnServer(rpcParams.Receive.SenderClientId);
+        ulong clientId = rpcParams.Receive.SenderClientId;
+        if (welding || !CanWeldOnServer(clientId))
+            return;
+
+        welding = true;
+        weldingClientId = clientId;
+        weldingTime = 0f;
     }
 
-    private static void SetActiveIfChanged(GameObject target, bool active)
+    public void RequestStopWelding()
     {
-        if (target != null && target.activeSelf != active)
-            target.SetActive(active);
+        if (IsSpawned)
+            StopWeldingServerRpc();
+    }
+
+    [ServerRpc(RequireOwnership = false)]
+    private void StopWeldingServerRpc(ServerRpcParams rpcParams = default)
+    {
+        if (welding && weldingClientId == rpcParams.Receive.SenderClientId)
+            ResetWelding();
+    }
+
+    private void Update()
+    {
+        if (!IsServer || !IsSpawned || !welding)
+            return;
+
+        if (!CanWeldOnServer(weldingClientId))
+        {
+            ResetWelding();
+            return;
+        }
+
+        weldingTime += Time.deltaTime;
+        if (weldingTime >= weldingDuration)
+        {
+            CompleteRepairOnServer(weldingClientId);
+            ResetWelding();
+        }
+    }
+
+    private bool CanWeldOnServer(ulong clientId)
+    {
+        if (!TryGetRepairingPlayer(clientId, out NetworkObject player))
+            return false;
+
+        PlayerInventory inventory = player.GetComponent<PlayerInventory>();
+        if (inventory != null && inventory.IsHoldingItemOnServer(WelderItemId))
+            return true;
+
+        if (!welding)
+            Debug.Log($"{name}: hold a {WelderItemId} to weld the pipe.", this);
+        return false;
+    }
+
+    private void ResetWelding()
+    {
+        welding = false;
+        weldingTime = 0f;
     }
 }

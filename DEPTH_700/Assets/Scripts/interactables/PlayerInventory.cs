@@ -117,6 +117,12 @@ public class PlayerInventory : NetworkBehaviour
         return true;
     }
 
+    public bool IsHoldingItemOnServer(string itemId)
+    {
+        return IsServer && !string.IsNullOrWhiteSpace(itemId) &&
+            TryGetHeldPickup(out WorldPickup pickup) && pickup.ItemId == itemId;
+    }
+
     [ServerRpc]
     private void SelectSlotServerRpc(int slotIndex)
     {

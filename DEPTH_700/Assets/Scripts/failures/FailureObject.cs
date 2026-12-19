@@ -90,12 +90,13 @@ public abstract class FailureObject : NetworkBehaviour, IInteractable
         if (!TryGetRepairingPlayer(senderClientId, out NetworkObject playerObject))
             return false;
 
-        if (!string.IsNullOrWhiteSpace(requiredItemId))
+        string itemId = GetRequiredItemId();
+        if (!string.IsNullOrWhiteSpace(itemId))
         {
             PlayerInventory inventory = playerObject.GetComponent<PlayerInventory>();
-            if (inventory == null || !inventory.TryConsumeHeldItemOnServer(requiredItemId))
+            if (inventory == null || !inventory.TryConsumeHeldItemOnServer(itemId))
             {
-                Debug.Log($"{gameObject.name}: hold a {requiredItemId} to repair it.", this);
+                Debug.Log($"{gameObject.name}: hold a {itemId} to repair it.", this);
                 return false;
             }
         }
@@ -103,6 +104,8 @@ public abstract class FailureObject : NetworkBehaviour, IInteractable
         CompleteRepairOnServer(senderClientId);
         return true;
     }
+
+    protected virtual string GetRequiredItemId() => requiredItemId;
 
     protected abstract void SendRepairRequest();
 }
