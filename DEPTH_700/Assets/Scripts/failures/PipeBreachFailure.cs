@@ -7,9 +7,19 @@ public sealed class PipeBreachFailure : FailureObject
     private const string WelderItemId = "Welder";
     [SerializeField, Min(0.1f)] private float weldingDuration = 3f;
 
+    [Header("Pipe visuals")]
+    [SerializeField] private GameObject intactVisual;
+    [SerializeField] private GameObject brokenVisual;
+
     private bool welding;
     private ulong weldingClientId;
     private float weldingTime;
+
+    public override void OnNetworkSpawn()
+    {
+        base.OnNetworkSpawn();
+        ApplyPipeVisuals();
+    }
 
     protected override void SendRepairRequest()
     {
@@ -43,6 +53,9 @@ public sealed class PipeBreachFailure : FailureObject
 
     private void Update()
     {
+        if (IsSpawned)
+            ApplyPipeVisuals();
+
         if (!IsServer || !IsSpawned || !welding)
             return;
 
@@ -78,5 +91,21 @@ public sealed class PipeBreachFailure : FailureObject
     {
         welding = false;
         weldingTime = 0f;
+    }
+
+    private void ApplyPipeVisuals()
+    {
+        SetVisual(intactVisual, !IsBroken);
+        SetVisual(brokenVisual, IsBroken);
+    }
+
+    private void SetVisual(GameObject visual, bool visible)
+    {
+        // Never disable the network root or one of its parents.
+        if (visual == null || visual == gameObject || transform.IsChildOf(visual.transform))
+            return;
+
+        if (visual.activeSelf != visible)
+            visual.SetActive(visible);
     }
 }

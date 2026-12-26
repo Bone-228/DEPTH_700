@@ -37,7 +37,7 @@ public abstract class FailureObject : NetworkBehaviour, IInteractable
     }
 
     /// <summary>Allows a server-side manager to activate or clear this failure.</summary>
-    public void SetBrokenOnServer(bool broken)
+    public virtual void SetBrokenOnServer(bool broken)
     {
         if (IsServer)
             isBroken.Value = broken;

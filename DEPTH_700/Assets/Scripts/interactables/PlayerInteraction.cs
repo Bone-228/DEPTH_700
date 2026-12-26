@@ -38,6 +38,14 @@ public class PlayerInteraction : NetworkBehaviour
         if (!IsSpawned || !IsOwner)
             return;
 
+        if (RepairViewController.IsOpen)
+        {
+            if (weldingTarget != null && weldingTarget.IsSpawned)
+                weldingTarget.RequestStopWelding();
+            weldingTarget = null;
+            return;
+        }
+
         UpdateWeldingTarget();
 
         if (Input.GetKeyDown(interactKey))

@@ -13,6 +13,8 @@ public sealed class FloodableSection : NetworkBehaviour
 
     [Header("Leak and pump")]
     [SerializeField] private PipeBreachFailure pipeBreach;
+    [SerializeField] private PumpFailure pumpFailure;
+    [SerializeField] private FuseBoxFailure fuseBox;
     [SerializeField, Min(0f)] private float leakRate = 0.04f;
     [SerializeField] private bool pumpOperational = true;
     [SerializeField, Min(0f)] private float pumpDrainRate = 0.015f;
@@ -44,7 +46,9 @@ public sealed class FloodableSection : NetworkBehaviour
 
     public float WaterLevel => waterLevel.Value;
     public bool IsLadderExempt => exemptForLadderOpening;
-    public bool IsPumpOperational => pumpOperational;
+    public bool IsPumpOperational => pumpOperational &&
+        (pumpFailure == null || !pumpFailure.IsBroken) &&
+        (fuseBox == null || fuseBox.HasPower);
 
     public override void OnNetworkSpawn()
     {
@@ -86,7 +90,7 @@ public sealed class FloodableSection : NetworkBehaviour
         }
     }
 
-    /// <summary>Lets a future generator or power failure disable this pump.</summary>
+    /// <summary>Allows server-side gameplay logic to enable or disable this pump.</summary>
     public void SetPumpOperationalOnServer(bool operational)
     {
         if (IsServer)
@@ -104,7 +108,7 @@ public sealed class FloodableSection : NetworkBehaviour
 
         bool leaking = pipeBreach != null && pipeBreach.IsSpawned && pipeBreach.IsBroken;
         float inflow = leaking ? leakRate : 0f;
-        float outflow = pumpOperational ? pumpDrainRate : 0f;
+        float outflow = IsPumpOperational ? pumpDrainRate : 0f;
         float updatedLevel = Mathf.Clamp01(waterLevel.Value + (inflow - outflow) * deltaTime);
 
         if (!Mathf.Approximately(updatedLevel, waterLevel.Value))
