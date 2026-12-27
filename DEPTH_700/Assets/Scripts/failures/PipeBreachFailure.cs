@@ -4,8 +4,10 @@ using UnityEngine;
 /// <summary>Repairable pipe rupture; its broken state drives a FloodableSection.</summary>
 public sealed class PipeBreachFailure : FailureObject
 {
-    private const string WelderItemId = "Welder";
+    public const string WelderItemId = "Welder";
     [SerializeField, Min(0.1f)] private float weldingDuration = 3f;
+
+    public float WeldingDuration => weldingDuration;
 
     [Header("Pipe visuals")]
     [SerializeField] private GameObject intactVisual;
@@ -109,3 +111,5 @@ public sealed class PipeBreachFailure : FailureObject
             visual.SetActive(visible);
     }
 }
+
+

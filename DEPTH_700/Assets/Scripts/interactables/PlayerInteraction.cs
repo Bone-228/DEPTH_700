@@ -9,6 +9,8 @@ public class PlayerInteraction : NetworkBehaviour
     [SerializeField] private KeyCode interactKey = KeyCode.E;
     [SerializeField] private KeyCode dropKey = KeyCode.G;
 
+    public KeyCode InteractKey => interactKey;
+
     private PlayerInventory inventory;
     private PipeBreachFailure weldingTarget;
 
@@ -139,3 +141,5 @@ public class PlayerInteraction : NetworkBehaviour
         inventory.TryPickUpToHandsOnServer(pickup);
     }
 }
+
+

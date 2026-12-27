@@ -20,6 +20,11 @@ public class PlayerInventory : NetworkBehaviour
 
     public NetworkList<FixedString64Bytes> Slots => slots;
 
+    public bool TryGetHeldItem(string itemId, out WorldPickup pickup)
+    {
+        return TryGetHeldPickup(out pickup) && pickup.ItemId == itemId;
+    }
+
     private void Awake()
     {
         if (holdPoint == null)
