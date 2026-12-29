@@ -1286,7 +1286,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!108 &410087040
 Light:
   m_ObjectHideFlags: 0
@@ -6649,7 +6649,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PumpFailure
   ShowTopMostFoldoutHeaderGroup: 1
-  startBroken: 1
+  startBroken: 0
   repairDistance: 5
   requiredItemId: Fuse
   damagePerSecond: 0.5
@@ -6914,7 +6914,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PipeBreachFailure
   ShowTopMostFoldoutHeaderGroup: 1
-  startBroken: 1
+  startBroken: 0
   repairDistance: 3
   requiredItemId: Welder
   damagePerSecond: 0.5
@@ -67847,7 +67847,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FuseBoxFailure
   ShowTopMostFoldoutHeaderGroup: 1
-  startBroken: 1
+  startBroken: 0
   repairDistance: 3
   requiredItemId: Fuse
   damagePerSecond: 0.5
